@@ -13,8 +13,30 @@ const app  = express();
 const PORT = process.env.PORT || 8000;
 
 // ── CORS ────────────────────────────────────────────────────────────────────
+const allowedOrigins = new Set([
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+]);
+
+if (process.env.CORS_ORIGINS) {
+  process.env.CORS_ORIGINS
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+    .forEach((origin) => allowedOrigins.add(origin));
+}
+
+const isResumeAnalyserVercelOrigin = (origin) => {
+  return /^https:\/\/resume-analyser-client(?:-[a-z0-9-]+)?\.vercel\.app$/.test(origin);
+};
+
 app.use(cors({
-  origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.has(origin)) return callback(null, true);
+    if (isResumeAnalyserVercelOrigin(origin)) return callback(null, true);
+    return callback(null, false);
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
